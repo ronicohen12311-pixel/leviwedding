@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ארגון החתונה שלנו - 11.06</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Assistant:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Assistant', sans-serif;
+            background-color: #fdfaf9;
+        }
+        .card {
+            background: white;
+            border-radius: 1rem;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        }
+        .gradient-text {
+            background: linear-gradient(to right, #db2777, #f472b6);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .expense-grid {
+            display: grid;
+            grid-template-columns: 1.5fr 1fr 1fr 1fr 1fr auto;
+            gap: 10px;
+            align-items: center;
+        }
+        @media (max-width: 768px) {
+            .expense-grid {
+                grid-template-columns: 1.2fr 1fr 1fr auto;
+            }
+            .hide-mobile { display: none; }
+        }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+
+    <div class="max-w-6xl mx-auto">
+        <!-- Header -->
+        <header class="text-center mb-10">
+            <h1 class="text-4xl md:text-5xl font-bold gradient-text mb-2">ניהול חתונה - 11.06</h1>
+            <div id="countdown" class="mt-4 flex justify-center gap-3 text-pink-600 font-bold">
+                <div class="bg-white p-2 rounded-lg shadow-sm min-w-[60px] border border-pink-50">
+                    <span id="days" class="text-xl block">00</span>
+                    <span class="text-[10px] text-pink-300">ימים</span>
+                </div>
+                <div class="bg-white p-2 rounded-lg shadow-sm min-w-[60px] border border-pink-50">
+                    <span id="hours" class="text-xl block">00</span>
+                    <span class="text-[10px] text-pink-300">שעות</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- Summary Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
+            <div class="card p-5 border-r-4 border-pink-500">
+                <p class="text-gray-500 text-sm">סה"כ עלות ספקים</p>
+                <p id="totalBudget" class="text-2xl font-bold text-gray-800">0 ₪</p>
+            </div>
+            <div class="card p-5 border-r-4 border-green-500">
+                <p class="text-gray-500 text-sm">שולם עד כה</p>
+                <p id="totalPaid" class="text-2xl font-bold text-green-600">0 ₪</p>
+            </div>
+            <div class="card p-5 border-r-4 border-red-500">
+                <p class="text-gray-500 text-sm">יתרה לתשלום</p>
+                <p id="totalRemaining" class="text-2xl font-bold text-red-600">0 ₪</p>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            
+            <!-- Left Column: Add/Edit Form -->
+            <div class="lg:col-span-1 space-y-6">
+                <section class="card p-6 border-t-4 border-pink-400">
+                    <h2 id="formTitle" class="text-xl font-bold mb-4 text-gray-800">הוספת ספק חדש</h2>
+                    <div class="space-y-3">
+                        <input type="hidden" id="editId">
+                        <div>
+                            <label class="text-xs text-gray-400 block mb-1">שם הספק/השירות</label>
+                            <input type="text" id="expName" class="w-full p-2 border rounded-lg text-sm bg-gray-50">
+                        </div>
+                        <div class="grid grid-cols-2 gap-2">
+                            <div>
+                                <label class="text-xs text-gray-400 block mb-1">מחיר סופי מוסכם</label>
+                                <input type="number" id="expTotal" class="w-full p-2 border rounded-lg text-sm bg-gray-50">
+                            </div>
+                            <div>
+                                <label class="text-xs text-gray-400 block mb-1">כמה שולם (כולל מקדמה)</label>
+                                <input type="number" id="expPaid" class="w-full p-2 border rounded-lg text-sm bg-gray-50">
+                            </div>
+                        </div>
+                        <div>
+                            <label class="text-xs text-gray-400 block mb-1">הערות תשלום (למשל: יתרה בצ'ק)</label>
+                            <input type="text" id="expNotes" class="w-full p-2 border rounded-lg text-sm bg-gray-50">
+                        </div>
+                        <div class="flex gap-2 pt-2">
+                            <button onclick="saveExpense()" id="saveBtn" class="flex-grow bg-pink-500 text-white py-2 rounded-lg font-bold hover:bg-pink-600 transition">שמור ספק</button>
+                            <button onclick="resetForm()" id="cancelBtn" class="hidden bg-gray-200 text-gray-600 px-4 py-2 rounded-lg font-bold hover:bg-gray-300">ביטול</button>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="card p-6">
+                    <h2 class="text-xl font-bold mb-4 text-gray-800">משימות דחופות</h2>
+                    <div class="flex gap-2 mb-4">
+                        <input type="text" id="taskInput" placeholder="משימה חדשה..." class="flex-grow p-2 border rounded-lg text-sm bg-gray-50">
+                        <button onclick="addTask()" class="bg-gray-800 text-white px-3 py-2 rounded-lg text-sm hover:bg-black transition">הוסף</button>
+                    </div>
+                    <ul id="taskList" class="space-y-2 max-h-[300px] overflow-y-auto"></ul>
+                </section>
+            </div>
+
+            <!-- Right Column: List -->
+            <div class="lg:col-span-2">
+                <section class="card p-6 min-h-[600px]">
+                    <div class="flex justify-between items-center mb-6">
+                        <h2 class="text-2xl font-bold text-gray-800 tracking-tight">פירוט תשלומים לספקים</h2>
+                    </div>
+
+                    <div class="expense-grid px-4 py-2 text-[10px] font-bold text-gray-400 uppercase tracking-widest border-b mb-2">
+                        <span>ספק</span>
+                        <span class="hide-mobile">מחיר סופי</span>
+                        <span>שולם</span>
+                        <span>יתרה</span>
+                        <span class="hide-mobile">הערות</span>
+                        <span></span>
+                    </div>
+
+                    <div id="expenseList" class="space-y-2">
+                        <!-- Items injected here -->
+                    </div>
+                </section>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let weddingData = {
+            tasks: JSON.parse(localStorage.getItem('wedding_tasks')) || [],
+            expenses: JSON.parse(localStorage.getItem('wedding_expenses')) || [
+                { id: 1, name: "אדיר שמואל (איפור)", total: 700, paid: 150, notes: "שעה 15:00" },
+                { id: 2, name: "נינה בנימין (סירוק)", total: 1900, paid: 100, notes: "שעה 14:00" },
+                { id: 3, name: "דביר טוויק", total: 3300, paid: 300, notes: "ביום החתונה" },
+                { id: 4, name: "אורלי בן ישי", total: 1400, paid: 300, notes: "ביום החתונה" },
+                { id: 5, name: "אטאגי (צלם)", total: 11900, paid: 2500, notes: "אחרי החתונה" },
+                { id: 6, name: "דניאל קדוש (שמלה)", total: 18000, paid: 2000, notes: "לפני החתונה" },
+                { id: 7, name: "רבנית", total: 4400, paid: 500, notes: "ב-08.06" },
+                { id: 8, name: "תקליטן אפטר", total: 3000, paid: 500, notes: "אחרי חתונה" }
+            ]
+        };
+
+        function saveData() {
+            localStorage.setItem('wedding_tasks', JSON.stringify(weddingData.tasks));
+            localStorage.setItem('wedding_expenses', JSON.stringify(weddingData.expenses));
+            render();
+        }
+
+        // --- EXPENSES LOGIC ---
+        function saveExpense() {
+            const id = document.getElementById('editId').value;
+            const name = document.getElementById('expName').value;
+            const total = parseFloat(document.getElementById('expTotal').value) || 0;
+            const paid = parseFloat(document.getElementById('expPaid').value) || 0;
+            const notes = document.getElementById('expNotes').value;
+
+            if (!name) return;
+
+            if (id) {
+                // Update existing
+                const index = weddingData.expenses.findIndex(e => e.id == id);
+                weddingData.expenses[index] = { id: parseInt(id), name, total, paid, notes };
+            } else {
+                // Add new
+                weddingData.expenses.push({ id: Date.now(), name, total, paid, notes });
+            }
+
+            resetForm();
+            saveData();
+        }
+
+        function editExpense(id) {
+            const exp = weddingData.expenses.find(e => e.id == id);
+            if (!exp) return;
+
+            document.getElementById('editId').value = exp.id;
+            document.getElementById('expName').value = exp.name;
+            document.getElementById('expTotal').value = exp.total;
+            document.getElementById('expPaid').value = exp.paid;
+            document.getElementById('expNotes').value = exp.notes;
+
+            document.getElementById('formTitle').innerText = "עריכת ספק: " + exp.name;
+            document.getElementById('saveBtn').innerText = "עדכן נתונים";
+            document.getElementById('cancelBtn').classList.remove('hidden');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function resetForm() {
+            document.getElementById('editId').value = "";
+            document.getElementById('expName').value = "";
+            document.getElementById('expTotal').value = "";
+            document.getElementById('expPaid').value = "";
+            document.getElementById('expNotes').value = "";
+            document.getElementById('formTitle').innerText = "הוספת ספק חדש";
+            document.getElementById('saveBtn').innerText = "שמור ספק";
+            document.getElementById('cancelBtn').classList.add('hidden');
+        }
+
+        function deleteExpense(id) {
+            weddingData.expenses = weddingData.expenses.filter(e => e.id !== id);
+            saveData();
+        }
+
+        // --- TASKS LOGIC ---
+        function addTask() {
+            const input = document.getElementById('taskInput');
+            if (!input.value.trim()) return;
+            weddingData.tasks.push({ id: Date.now(), text: input.value, done: false });
+            input.value = '';
+            saveData();
+        }
+
+        function toggleTask(id) {
+            const task = weddingData.tasks.find(t => t.id === id);
+            if (task) task.done = !task.done;
+            saveData();
+        }
+
+        function deleteTask(id) {
+            weddingData.tasks = weddingData.tasks.filter(t => t.id !== id);
+            saveData();
+        }
+
+        // --- RENDER ---
+        function render() {
+            const list = document.getElementById('expenseList');
+            list.innerHTML = '';
+            let sTotal = 0, sPaid = 0;
+
+            weddingData.expenses.forEach(exp => {
+                const remaining = exp.total - exp.paid;
+                sTotal += exp.total;
+                sPaid += exp.paid;
+
+                const div = document.createElement('div');
+                div.className = "expense-grid px-4 py-3 bg-white border border-gray-50 rounded-xl hover:shadow-md transition group";
+                div.innerHTML = `
+                    <div class="font-bold text-gray-800 truncate">${exp.name}</div>
+                    <div class="hide-mobile text-gray-500 font-medium">${exp.total.toLocaleString()} ₪</div>
+                    <div class="text-green-600 font-bold">${exp.paid.toLocaleString()} ₪</div>
+                    <div class="font-bold ${remaining > 0 ? 'text-red-500' : 'text-gray-300'}">${remaining.toLocaleString()} ₪</div>
+                    <div class="hide-mobile text-[10px] text-gray-400 italic truncate">${exp.notes || '-'}</div>
+                    <div class="flex gap-2">
+                        <button onclick="editExpense(${exp.id})" class="text-blue-400 hover:text-blue-600 p-1">
+                            ערוך
+                        </button>
+                        <button onclick="deleteExpense(${exp.id})" class="text-gray-200 hover:text-red-400 p-1">
+                            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
+                        </button>
+                    </div>
+                `;
+                list.appendChild(div);
+            });
+
+            document.getElementById('totalBudget').innerText = sTotal.toLocaleString() + ' ₪';
+            document.getElementById('totalPaid').innerText = sPaid.toLocaleString() + ' ₪';
+            document.getElementById('totalRemaining').innerText = (sTotal - sPaid).toLocaleString() + ' ₪';
+
+            // Render Tasks
+            const tList = document.getElementById('taskList');
+            tList.innerHTML = '';
+            weddingData.tasks.forEach(t => {
+                const li = document.createElement('li');
+                li.className = "flex items-center justify-between bg-gray-50 p-2 rounded-lg group";
+                li.innerHTML = `
+                    <div class="flex items-center gap-2">
+                        <input type="checkbox" ${t.done ? 'checked' : ''} onchange="toggleTask(${t.id})" class="rounded text-pink-500">
+                        <span class="${t.done ? 'line-through text-gray-300' : 'text-gray-700 text-sm font-medium'}">${t.text}</span>
+                    </div>
+                    <button onclick="deleteTask(${t.id})" class="text-gray-300 hover:text-red-500 opacity-0 group-hover:opacity-100 transition">×</button>
+                `;
+                tList.appendChild(li);
+            });
+        }
+
+        // Countdown
+        function countdown() {
+            const wedding = new Date("June 11, 2026 19:30:00").getTime();
+            setInterval(() => {
+                const diff = wedding - new Date().getTime();
+                document.getElementById('days').innerText = Math.floor(diff / (1000 * 60 * 60 * 24));
+                document.getElementById('hours').innerText = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+            }, 1000);
+        }
+
+        window.onload = () => { render(); countdown(); };
+    </script>
+</body>
+</html>
